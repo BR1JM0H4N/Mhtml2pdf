@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>mhtmlEx</title>
+  <style>
+    :root {
+      --primary: var(--md-primary, #ACD299);
+      --onPrimary: var(--md-onPrimary, #173807);
+      --primaryContainer: var(--md-primaryContainer, #2F4F22);
+      --onPrimaryContainer: var(--md-onPrimaryContainer, #C7EEB3);
+      --secondary: var(--md-secondary, #BCCBB1);
+      --onSecondary: var(--md-onSecondary, #283421);
+      --secondaryContainer: var(--md-secondaryContainer, #3E4B37);
+      --onSecondaryContainer: var(--md-onSecondaryContainer, #D8E7CC);
+      --error: var(--md-error, #F2B8B5);
+      --onError: var(--md-onError, #601410);
+      --errorContainer: var(--md-errorContainer, #8C1D18);
+      --onErrorContainer: var(--md-onErrorContainer, #F9DEDC);
+      --surface: var(--md-surface, #11140F);
+      --onSurface: var(--md-onSurface, #E2E3DA);
+      --surfaceVariant: var(--md-surfaceVariant, #424940);
+      --onSurfaceVariant: var(--md-onSurfaceVariant, #C2C8BC);
+      --surfaceContainerLowest: var(--md-surfaceContainerLowest, #0C0F0A);
+      --surfaceContainerLow: var(--md-surfaceContainerLow, #191D16);
+      --surfaceContainer: var(--md-surfaceContainer, #1D211A);
+      --surfaceContainerHigh: var(--md-surfaceContainerHigh, #272B24);
+      --surfaceContainerHighest: var(--md-surfaceContainerHighest, #32362E);
+      --surfaceDim: var(--md-surfaceDim, #11140F);
+      --surfaceBright: var(--md-surfaceBright, #373B33);
+      --outline: var(--md-outline, #8C9387);
+      --outlineVariant: var(--md-outlineVariant, #424940);
+      color-scheme: dark;
+    }
+    
+    html {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    
+    * {
+      box-sizing: inherit;
+      -webkit-tap-highlight-color: transparent
+    }
+    
+    input[type="range"] {
+      pointer-events: none
+    }
+    
+    input[type="range"]::-webkit-slider-thumb {
+      pointer-events: auto
+    }
+    
+    input[type="range"]::-moz-range-thumb {
+      pointer-events: auto
+    }
+    
+    /* ───── Base ───── */
+    * {
+      margin: 0;
+      padding: 0;
+    }
+    
+    html {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    
+    body {
+      font-family: system-ui, Roboto, "Segoe UI", sans-serif;
+      background-color: var(--surface);
+      background-image:
+        radial-gradient(70% 38% at 8% 0%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 72%),
+        radial-gradient(55% 34% at 100% 34%, color-mix(in srgb, var(--secondary) 18%, transparent), transparent 72%),
+        radial-gradient(70% 40% at 0% 100%, color-mix(in srgb, var(--primaryContainer) 70%, transparent), transparent 72%);
+      background-attachment: fixed;
+      color: var(--onSurface);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+    
+    svg {
+      display: block;
+    }
+    
+    /* ───── Collapsing header ───── */
+    .hdr {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      height: calc(168px + var(--sat));
+      padding-top: var(--sat);
+      border-radius: 0 0 28px 28px;
+      pointer-events: none;
+    }
+    
+    .hdr-bg {
+      position: absolute;
+      inset: 0;
+      border-radius: 0 0 28px 28px;
+      background: var(--surfaceContainerHigh);
+      opacity: var(--p, 0);
+      box-shadow: 0 6px 22px color-mix(in srgb, var(--surfaceContainerLowest) 85%, transparent);
+    }
+    
+    .hdr-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    
+    .brand-logo,
+    .brand-title {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    
+    .brand-logo {
+      width: 64px;
+      height: 64px;
+    }
+    
+    .brand-logo svg {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .brand-title {
+      font-size: 28px;
+      line-height: 34px;
+      font-weight: 600;
+      letter-spacing: -.2px;
+      white-space: nowrap;
+      color: var(--onSurface);
+    }
+    
+    .hdr-spacer {
+      height: calc(168px + var(--sat));
+    }
+    
+    /* ───── Layout ───── */
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 8px 16px calc(112px + var(--sab));
+      min-height: calc(100dvh + 120px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    
+    #app[data-tab="import"] .g-pages,
+    #app[data-tab="import"] .g-export,
+    #app[data-tab="import"] .g-work,
+    #app[data-tab="import"] #processingSection,
+    #app[data-tab="pages"] .g-import,
+    #app[data-tab="pages"] .g-export,
+    #app[data-tab="export"] .g-import,
+    #app[data-tab="export"] .g-pages {
+      display: none !important;
+    }
+    
+    #processingSection>*+* {
+      margin-top: 16px;
+    }
+    
+    .card {
+      background: var(--surfaceContainer);
+      border-radius: 28px;
+      padding: 20px;
+    }
+    
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--onPrimary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    .hero {
+      border-radius: 28px;
+      padding: 22px;
+      color: var(--onPrimaryContainer);
+      background: linear-gradient(135deg, var(--primaryContainer), color-mix(in srgb, var(--primary) 30%, var(--secondaryContainer)));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    
+    .hero h2 {
+      font-size: 24px;
+      line-height: 30px;
+      font-weight: 600;
+    }
+    
+    .hero p {
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--onSecondaryContainer);
+      max-width: 46ch;
+    }
+    
+    /* ───── Buttons ───── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 22px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: .1px;
+      transition: transform .12s ease, filter .15s ease, opacity .15s ease;
+    }
+    
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+    
+    .btn:active:not(:disabled) {
+      transform: scale(.96);
+    }
+    
+    .btn:disabled {
+      opacity: .38;
+      cursor: not-allowed;
+    }
+    
+    .btn.filled {
+      background: var(--primary);
+      color: var(--onPrimary);
+    }
+    
+    .btn.tonal {
+      background: var(--secondaryContainer);
+      color: var(--onSecondaryContainer);
+    }
+    
+    .btn.danger {
+      background: var(--errorContainer);
+      color: var(--onErrorContainer);
+    }
+    
+    .btn.sm {
+      min-height: 36px;
+      padding: 0 16px;
+      font-size: 13px;
+    }
+    
+    .btn.lg {
+      min-height: 56px;
+      width: 100%;
+      font-size: 16px;
+    }
+    
+    .btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+    
+    /* ───── Upload ───── */
+    .upload-section {
+      background: var(--primaryContainer);
+      color: var(--onPrimaryContainer);
+      border: 2px dashed var(--primary);
+      border-radius: 24px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform .15s ease, background .2s ease, border-style .2s;
+    }
+    
+    .upload-section:active {
+      transform: scale(.98);
+    }
+    
+    .upload-section.dragover {
+      background: color-mix(in srgb, var(--primary) 18%, var(--primaryContainer));
+      border-style: solid;
+      transform: scale(1.01);
+    }
+    
+    #mhtmlInput {
+      display: none;
+    }
+    
+    .upload-icon {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: color-mix(in srgb, var(--primary) 16%, transparent);
+      margin-bottom: 8px;
+    }
+    
+    .upload-icon svg {
+      width: 56px;
+      height: 56px;
+      fill: var(--primary);
+    }
+    
+    .upload-text {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    
+    .file-info {
+      font-size: 13px;
+      color: var(--onSecondaryContainer);
+    }
+    
+    /* ───── Queue ───── */
+    .queue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surfaceContainerHigh);
+      border-radius: 18px;
+      padding: 12px 8px 12px 16px;
+      transition: background .2s;
+    }
+    
+    .queue-item::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--outline);
+      flex: none;
+    }
+    
+    .queue-item-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .queue-item-status {
+      flex: none;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surfaceContainerHighest);
+      color: var(--onSurfaceVariant);
+      text-transform: capitalize;
+    }
+    
+    .queue-item-remove {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--onSurfaceVariant);
+      transition: background .15s, transform .12s;
+    }
+    
+    .queue-item-remove:hover {
+      background: var(--surfaceContainerHighest);
+    }
+    
+    .queue-item-remove:active {
+      transform: scale(.92);
+    }
+    
+    .queue-item.processing {
+      background: var(--primaryContainer);
+      color: var(--onPrimaryContainer);
+    }
+    
+    .queue-item.processing::before {
+      background: var(--primary);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    
+    .queue-item.processing .queue-item-status {
+      background: var(--primary);
+      color: var(--onPrimary);
+    }
+    
+    .queue-item.completed {
+      background: var(--secondaryContainer);
+      color: var(--onSecondaryContainer);
+    }
+    
+    .queue-item.completed::before {
+      background: var(--primary);
+    }
+    
+    .queue-item.skipped {
+      background: var(--errorContainer);
+      color: var(--onErrorContainer);
+    }
+    
+    .queue-item.skipped::before {
+      background: var(--error);
+    }
+    
+    .queue-item.skipped .queue-item-status {
+      background: var(--error);
+      color: var(--onError);
+    }
+    
+    @keyframes pulse {
+      50% {
+        opacity: .35;
+        transform: scale(.8);
+      }
+    }
+    
+    /* ───── Working area ───── */
+    .current-file {
+      background: var(--primaryContainer);
+      color: var(--onPrimaryContainer);
+      border-radius: 20px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .status:not(:empty) {
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: var(--primaryContainer);
+      color: var(--onPrimaryContainer);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .status.error {
+      background: var(--errorContainer);
+      color: var(--onErrorContainer);
+    }
+    
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    
+    .sort-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+    }
+    
+    .image-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    
+    .image-item {
+      position: relative;
+      background: var(--surfaceContainerHigh);
+      border-radius: 18px;
+      padding: 8px;
+      cursor: grab;
+      transition: transform .15s, opacity .15s;
+    }
+    
+    .image-item:active {
+      cursor: grabbing;
+    }
+    
+    .image-item.dragging {
+      opacity: .5;
+      transform: scale(.96);
+      outline: 2px solid var(--primary);
+    }
+    
+    .image-preview {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      border-radius: 12px;
+      background: var(--surfaceContainerHighest);
+    }
+    
+    .image-name {
+      padding: 8px 4px 2px;
+      font-size: 11px;
+      line-height: 1.3;
+      text-align: center;
+      color: var(--onSurfaceVariant);
+      word-break: break-all;
+    }
+    
+    .image-order {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--primary);
+      color: var(--onPrimary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    
+    .remove-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--errorContainer);
+      color: var(--onErrorContainer);
+      font-size: 18px;
+      line-height: 1;
+      transition: transform .12s;
+    }
+    
+    .remove-btn:active {
+      transform: scale(.9);
+    }
+    
+    /* ───── Export card / slider ───── */
+    .generate-section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    .generate-section h3 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    
+    .quality-control {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    
+    #jpgQuality {
+      -webkit-appearance: none;
+      appearance: none;
+      flex-basis: 100%;
+      width: 100%;
+      height: 34px;
+      background: none;
+      outline: none;
+      --fill: 78%;
+    }
+    
+    #jpgQuality::-webkit-slider-runnable-track {
+      height: 14px;
+      border-radius: 7px;
+      background: linear-gradient(to right, var(--primary) var(--fill), var(--secondaryContainer) var(--fill));
+    }
+    
+    #jpgQuality::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      box-sizing: content-box;
+      width: 6px;
+      height: 26px;
+      margin-top: -10px;
+      border: 4px solid transparent;
+      border-radius: 999px;
+      background: var(--primary);
+      background-clip: padding-box;
+    }
+    
+    #jpgQuality::-moz-range-track {
+      height: 14px;
+      border-radius: 7px;
+      background: var(--secondaryContainer);
+    }
+    
+    #jpgQuality::-moz-range-progress {
+      height: 14px;
+      border-radius: 7px;
+      background: var(--primary);
+    }
+    
+    #jpgQuality::-moz-range-thumb {
+      box-sizing: content-box;
+      width: 6px;
+      height: 26px;
+      border: 4px solid transparent;
+      border-radius: 999px;
+      background: var(--primary);
+      background-clip: padding-box;
+    }
+    
+    .empty {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      padding: 40px 20px;
+    }
+    
+    .empty .upload-icon svg {
+      fill: var(--onSecondaryContainer);
+    }
+    
+    .empty .upload-icon {
+      background: var(--secondaryContainer);
+    }
+    
+    .empty h3 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    
+    .empty p {
+      font-size: 14px;
+      color: var(--onSurfaceVariant);
+      max-width: 34ch;
+    }
+    
+    #app:not([data-tab="import"]) #processingSection[style*="display: none"]~.empty {
+      display: flex;
+    }
+    
+    /* ───── Bottom navigation ───── */
+    .nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: space-around;
+      padding: 12px 8px calc(16px + var(--sab));
+      background: var(--surfaceContainer);
+      border-radius: 28px 28px 0 0;
+      box-shadow: 0 -4px 24px color-mix(in srgb, var(--surfaceContainerLowest) 70%, transparent);
+    }
+    
+    .nav-item {
+      flex: 1;
+      max-width: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .3px;
+      color: var(--onSurfaceVariant);
+    }
+    
+    .nav-item .pill {
+      width: 64px;
+      height: 32px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      transition: background .2s ease;
+    }
+    
+    .nav-item:active .pill {
+      transform: scale(.94);
+    }
+    
+    .nav-item svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+    
+    .nav-item.active {
+      color: var(--onSurface);
+      font-weight: 600;
+    }
+    
+    .nav-item.active .pill {
+      background: var(--secondaryContainer);
+      color: var(--onSecondaryContainer);
+    }
+    
+    /* ───── Central progress popover ───── */
+    .pp {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: color-mix(in srgb, var(--surfaceContainerLowest) 72%, transparent);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .2s ease, visibility .2s;
+    }
+    
+    .pp.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    .pp-card {
+      width: min(360px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 28px 24px 24px;
+      text-align: center;
+      background: var(--surfaceContainerHigh);
+      border-radius: 28px;
+      box-shadow: 0 12px 40px color-mix(in srgb, var(--surfaceContainerLowest) 90%, transparent);
+      transform: translateY(16px) scale(.94);
+      transition: transform .28s cubic-bezier(.2, 0, 0, 1.15);
+    }
+    
+    .pp.open .pp-card {
+      transform: none;
+    }
+    
+    .pp-ring {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      margin-bottom: 14px;
+    }
+    
+    .pp-ring svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    
+    .pp-ring circle {
+      fill: none;
+      stroke-width: 10;
+      stroke-linecap: round;
+    }
+    
+    .pp-track {
+      stroke: var(--secondaryContainer);
+    }
+    
+    .pp-bar {
+      stroke: var(--primary);
+      transition: stroke-dashoffset .3s cubic-bezier(.4, 0, .2, 1);
+    }
+    
+    .pp-center {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+    }
+    
+    .pp-pct {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--onSurface);
+    }
+    
+    .pp-icon {
+      display: none;
+      width: 44px;
+      height: 44px;
+      fill: var(--primary);
+    }
+    
+    .pp.indet .pp-ring svg {
+      animation: spin 1.3s linear infinite;
+    }
+    
+    .pp.indet .pp-bar {
+      stroke-dashoffset: 210 !important;
+    }
+    
+    .pp.indet .pp-pct {
+      display: none;
+    }
+    
+    .pp.indet .pp-icon {
+      display: block;
+    }
+    
+    @keyframes spin {
+      from {
+        transform: rotate(-90deg);
+      }
+      
+      to {
+        transform: rotate(270deg);
+      }
+    }
+    
+    .pp-title {
+      font-size: 20px;
+      line-height: 26px;
+      font-weight: 600;
+    }
+    
+    .pp-detail {
+      max-width: 100%;
+      font-size: 14px;
+      color: var(--onSurfaceVariant);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .pp-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    
+    .pp-tags span {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--secondaryContainer);
+      color: var(--onSecondaryContainer);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    .pp-tags span:empty {
+      display: none;
+    }
+    
+    #ppMeta {
+      background: var(--primaryContainer);
+      color: var(--onPrimaryContainer);
+    }
+    
+    @media (max-width: 480px) {
+      .app {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      
+      .hero h2 {
+        font-size: 22px;
+      }
+      
+      .sort-group .btn {
+        flex: 1 1 calc(50% - 8px);
+        padding: 0 10px;
+      }
+      
+      .controls>.btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="hdr" id="hdr">
+    <div class="hdr-bg"></div>
+    <div class="hdr-stage">
+      <div class="brand-logo" id="brandLogo">
+        <svg viewBox="0 0 64 64" role="img" aria-label="mhtmlEx logo">
+          <rect width="64" height="64" rx="20" style="fill:var(--primaryContainer)" />
+          <rect x="14" y="12" width="30" height="38" rx="6" transform="rotate(-10 29 31)"
+                                                                                                                                  style="fill:var(--onSecondaryc)" />
+          <path d="M24 14h14l10 10v22a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" style="fill:var(--primary)" />
+          <path d="M38 14l10 10h-7a3 3 0 0 1-3-3z" style="fill:var(--primaryContainer)" />
+          <circle cx="29" cy="30" r="3" style="fill:var(--onPrimary)" />
+          <path d="M20 48l8-11 5 6 4-4 9 9z" style="fill:var(--onPrimary)" />
+        </svg>
+      </div>
+      <h1 class="brand-title" id="brandTitle">mhtmlEx</h1>
+    </div>
+  </header>
+  <div class="hdr-spacer"></div>
+  
+  <main class="app" id="app" data-tab="import">
+    <section class="hero g-import">
+      <span class="chip">v3.4</span>
+      <h2>Batch MHTML to PDF Converter</h2>
+      <p>Drop in MHTML files or ZIPs, arrange the pages, and save each one as a PDF.</p>
+    </section>
+    
+    <div class="upload-section g-import" onclick="document.getElementById('mhtmlInput').click()">
+      <input type="file" id="mhtmlInput" accept=".mht,.mhtml,.zip" multiple>
+      <div class="upload-icon"><svg viewBox="0 0 24 24">
+          <path
+                                                                                                                                  d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" />
+        </svg></div>
+      <div class="upload-text">Click here or drag and drop MHTML files</div>
+      <div class="file-info">Supports multiple .mhtml and .mht files or zips</div>
+    </div>
+    
+    <div class="queue-section card g-import" id="queueSection" style="display: none;">
+      <div class="queue-header">
+        <span>Processing Queue</span>
+        <button class="btn tonal sm" onclick="clearQueue()">Clear Queue</button>
+      </div>
+      <div class="queue-list" id="queueList"></div>
+    </div>
+    
+    <div id="processingSection" style="display: none;">
+      <div class="current-file g-work" id="currentFile"></div>
+      <div id="status" class="status g-work"></div>
+      
+      <div class="controls g-pages">
+        <div class="sort-group">
+          <button class="btn tonal sm" onclick="sortImages('original')">Original Order</button>
+          <button class="btn tonal sm" onclick="sortImages('natural')">Natural Sort</button>
+          <button class="btn tonal sm" onclick="sortImages('natural-nums')">Natural Sort (Numbers Only)</button>
+          <button class="btn tonal sm" onclick="sortImages('reverse')">Reverse Current Order</button>
+        </div>
+        <button class="btn danger sm" onclick="clearImages()">Skip</button>
+      </div>
+      
+      <div class="generate-section card g-export">
+        <h3>Export settings</h3>
+        <div class="quality-control">
+          <label for="jpgQuality">JPEG Quality</label>
+          <span class="chip" id="qualityValue">0.8</span>
+          <input type="range" id="jpgQuality" min="0.1" max="1" step="0.1" value="0.8">
+        </div>
+        <button id="generateBtn" class="btn filled lg" onclick="generatePDF()" disabled>
+          <svg viewBox="0 0 24 24">
+            <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z" />
+          </svg>
+          Generate PDF and Load Next
+        </button>
+      </div>
+      
+      <div id="imageList" class="image-list g-pages"></div>
+    </div>
+    
+    <div class="empty card">
+      <div class="upload-icon"><svg viewBox="0 0 24 24">
+          <path
+                                                                                                                                  d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4l2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z" />
+        </svg></div>
+      <h3>Nothing loaded yet</h3>
+      <p>Import an MHTML file or ZIP to see its pages here.</p>
+      <button class="btn filled" onclick="setTab('import')">Go to Import</button>
+    </div>
+  </main>
+  
+  <nav class="nav" aria-label="Primary">
+    <button class="nav-item active" data-tab="import" onclick="setTab('import')">
+      <span class="pill"><svg viewBox="0 0 24 24">
+          <path
+                                                                                                                                  d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" />
+        </svg></span>
+      <span>Import</span>
+    </button>
+    <button class="nav-item" data-tab="pages" onclick="setTab('pages')">
+      <span class="pill"><svg viewBox="0 0 24 24">
+          <path
+                                                                                                                                  d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4l2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z" />
+        </svg></span>
+      <span>Pages</span>
+    </button>
+    <button class="nav-item" data-tab="export" onclick="setTab('export')">
+      <span class="pill"><svg viewBox="0 0 24 24">
+          <path
+                                                                                                                                  d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z" />
+        </svg></span>
+      <span>Export</span>
+    </button>
+  </nav>
+  
+  <!-- Central reusable progress popover -->
+  <div class="pp" id="pp" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="ppTitle">
+    <div class="pp-card">
+      <div class="pp-ring">
+        <svg viewBox="0 0 100 100">
+          <circle class="pp-track" cx="50" cy="50" r="46" />
+          <circle class="pp-bar" id="ppBar" cx="50" cy="50" r="46" />
+        </svg>
+        <div class="pp-center"><span class="pp-pct" id="ppPct">0%</span><svg class="pp-icon" viewBox="0 0 24 24">
+            <path id="ppPath" d="" />
+          </svg></div>
+      </div>
+      <div class="pp-title" id="ppTitle"></div>
+      <div class="pp-detail" id="ppDetail"></div>
+      <div class="pp-tags"><span id="ppMeta"></span><span id="ppStep"></span></div>
+    </div>
+  </div>
+  
+  <script src="./pdf-lib.min.js"></script>
+  <script src="./saver.min.js"></script>
+  <script src="./jszip.min.js"></script>
+  <script>
+    let images = [];
+    let originalOrder = [];
+    let draggedIndex = null;
+    let mhtmlQueue = [];
+    let currentMhtmlIndex = -1;
+    let currentMhtmlName = '';
+
+    const mhtmlInput = document.getElementById('mhtmlInput');
+    const uploadSection = document.querySelector('.upload-section');
+    const queueSection = document.getElementById('queueSection');
+    const queueList = document.getElementById('queueList');
+    const processingSection = document.getElementById('processingSection');
+    const currentFile = document.getElementById('currentFile');
+    const imageList = document.getElementById('imageList');
+    const generateBtn = document.getElementById('generateBtn');
+
+    const status = document.getElementById('status');
+    const jpgQualityInput = document.getElementById('jpgQuality');
+    const qualityValue = document.getElementById('qualityValue');
+
+    jpgQualityInput.addEventListener('input', () => {
+    qualityValue.textContent = jpgQualityInput.value;
+    });
+
+    mhtmlInput.addEventListener('change', (e) => handleMHTMLFiles(e.target.files));
+
+    // Drag & Drop
+    uploadSection.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadSection.classList.add('dragover');
+    });
+    uploadSection.addEventListener('dragleave', () => uploadSection.classList.remove('dragover'));
+    uploadSection.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadSection.classList.remove('dragover');
+    handleMHTMLFiles(e.dataTransfer.files);
+    });
+
+    async function handleMHTMLFiles(fileList) {
+    const files = Array.from(fileList);
+
+    let mhtmlFiles = [];
+    let zipFiles = [];
+
+    // Separate ZIP and MHTML files
+    files.forEach(f => {
+    if (f.name.toLowerCase().endsWith(".zip")) zipFiles.push(f);
+    else if (f.name.toLowerCase().endsWith(".mhtml") || f.name.toLowerCase().endsWith(".mht")) mhtmlFiles.push(f);
+    });
+
+    // Process direct MHTML uploads
+    if (mhtmlFiles.length > 0) {
+    mhtmlFiles.forEach(file => {
+    mhtmlQueue.push({
+    file: file,
+    name: file.name.split('.').slice(0, -1).join('.'),
+    status: "pending"
+    });
+    });
+    }
+
+    // Process ZIP archives
+    for (const zipFile of zipFiles) {
+    Progress.show({ title: 'Unpacking ZIP', detail: zipFile.name, icon: 'zip' });
+    await Progress.paint();
+    const zip = await JSZip.loadAsync(zipFile);
+
+    const entries = Object.keys(zip.files);
+
+    for (const [ei, entry] of entries.entries()) {
+    Progress.set((ei / entries.length) * 100, `Entry ${ei + 1} of ${entries.length}`);
+    if (ei % 8 === 0) await Progress.paint();
+    const file = zip.files[entry];
+
+    if (!file || file.dir) continue;
+
+    if (
+    entry.toLowerCase().endsWith(".mht") ||
+    entry.toLowerCase().endsWith(".mhtml")
+    ) {
+    const mhtmlText = await file.async("string");
+
+    mhtmlQueue.push({
+    file: new File([mhtmlText], entry),
+    name: entry.split('.').slice(0, -1).join('.'),
+    status: "pending"
+    });
+    }
+    }
+    }
+
+    Progress.hide();
+    if (mhtmlQueue.length === 0) {
+    alert("No MHTML files found.");
+    return;
+    }
+
+    renderQueue();
+    queueSection.style.display = "block";
+
+    if (currentMhtmlIndex === -1) {
+    loadNextMHTML();
+    }
+
+    mhtmlInput.value = "";
+    }
+    function renderQueue() {
+    queueList.innerHTML = '';
+    mhtmlQueue.forEach((item, index) => {
+    const div = document.createElement('div');
+    div.className = `queue-item ${item.status}`;
+    div.innerHTML = `
+    <span class="queue-item-name">${item.name}</span>
+    <span class="queue-item-status">${item.status}</span>
+    ${item.status === 'pending' ? `<button class="queue-item-remove" onclick="removeFromQueue(${index})">&times;</button>`: ''}
+    `;
+    queueList.appendChild(div);
+    });
+    }
+
+    function removeFromQueue(index) {
+    if (index === currentMhtmlIndex) {
+    alert('Cannot remove currently processing file');
+    return;
+    }
+    mhtmlQueue.splice(index, 1);
+    if (index < currentMhtmlIndex) {
+    currentMhtmlIndex--;
+    }
+    renderQueue();
+    if (mhtmlQueue.length === 0) {
+    queueSection.style.display = 'none';
+    }
+    }
+
+    function clearQueue() {
+    if (confirm('Clear all pending files from queue?')) {
+    mhtmlQueue = mhtmlQueue.filter((_, index) => index === currentMhtmlIndex);
+    if (mhtmlQueue.length === 0) {
+    currentMhtmlIndex = -1;
+    queueSection.style.display = 'none';
+    processingSection.style.display = 'none';
+    }
+    renderQueue();
+    }
+    }
+
+    async function loadNextMHTML() {
+    currentMhtmlIndex++;
+
+    if (currentMhtmlIndex >= mhtmlQueue.length) {
+    alert('All files processed!');
+    currentMhtmlIndex = -1;
+    mhtmlQueue = [];
+    queueSection.style.display = 'none';
+    processingSection.style.display = 'none';
+    return;
+    }
+
+    const mhtmlItem = mhtmlQueue[currentMhtmlIndex];
+    mhtmlItem.status = 'processing';
+    currentMhtmlName = mhtmlItem.name.replace(/^(.*?)(\s*\[.*?\])\s*$/, "$2 $1").trim();
+    console.log(currentMhtmlName);
+
+    renderQueue();
+
+    currentFile.textContent = `Processing: ${mhtmlItem.name}`;
+    processingSection.style.display = 'block';
+
+    const ppTok = Progress.show({ title: 'Reading MHTML', detail: mhtmlItem.name, meta: queueMeta(), icon: 'image' });
+    await Progress.paint();
+    const text = await mhtmlItem.file.text();
+    images = [];
+    originalOrder = [];
+    try { await extractImagesFromMHTML(text); } finally { Progress.hide(ppTok); }
+    //   alert("hello");
+
+    }
+
+    async function extractImagesFromMHTML(mhtml) {
+    const boundaryMatch = mhtml.match(/boundary="([^"]+)"/);
+    if (!boundaryMatch) {
+    Progress.hide();
+    alert("No boundary found in MHTML file.");
+    loadNextMHTML();
+    return;
+    }
+
+    const boundary = `--${boundaryMatch[1]}`;
+    const parts = mhtml.split(boundary);
+    let count = 0;
+
+    parts.forEach((part, index) => {
+    const headerEnd = part.indexOf('\r\n\r\n');
+    if (headerEnd < 0) return;
+    const headers = part.substring(0, headerEnd).toLowerCase();
+    const body = part.substring(headerEnd + 4).trim();
+
+    if (!headers.includes('content-transfer-encoding: base64')) return;
+    if (!headers.includes('content-type: image/')) return;
+
+    const ctMatch = headers.match(/content-type:\s*([\w/-]+)/);
+    const contentType = ctMatch ? ctMatch[1]: 'image/jpeg';
+    const filenameMatch = headers.match(/content-location:\s*([^\r\n]+)/);
+    const filename = filenameMatch ? filenameMatch[1].split('/').pop().trim(): `image_${index}.jpg`;
+
+    const decoded = atob(body.replace(/\r?\n/g, ''));
+    const bytes = new Uint8Array(decoded.length);
+    for (let i = 0; i < decoded.length; i++) bytes[i] = decoded.charCodeAt(i);
+    const blob = new Blob([bytes.buffer], {
+    type: contentType
+    });
+    const dataUrl = URL.createObjectURL(blob);
+    const cleanName = (name) => name.replace(/%[0-9A-F]{2}/gi, "").replace(/&[#A-Za-z0-9]+;/g, "");
+
+    const imageObj = {
+    name: cleanName(filename),
+    data: dataUrl,
+    file: new File([blob], filename),
+    originalIndex: count
+    };
+
+    images.push(imageObj);
+    originalOrder.push(imageObj);
+    count++;
+    });
+
+    if (count > 0) {
+
+    renderImages();
+    updateGenerateButton();
+    sortImages('natural-nums');
+    setTab('pages');
+    setStatus(`Extracted ${count} images`);
+    } else {
+    Progress.hide();
+    alert("No images found in MHTML file. Loading next...");
+    loadNextMHTML();
+    }
+    }
+
+    function removeImage(index) {
+    images.splice(index, 1);
+    renderImages();
+    updateGenerateButton();
+    }
+
+    function clearImages() {
+    if (confirm('are you sure want to skip current file?')) {
+    mhtmlQueue[currentMhtmlIndex].status = 'skipped';
+    renderQueue();
+
+    setTimeout(() => {
+    Progress.hide();
+    setStatus('');
+    loadNextMHTML();
+    }, 1500);
+    }
+    }
+
+    function updateGenerateButton() {
+    generateBtn.disabled = images.length === 0;
+    }
+
+    function renderImages() {
+    imageList.innerHTML = '';
+    images.forEach((image, index) => {
+    const div = document.createElement('div');
+    div.className = 'image-item';
+    div.draggable = true;
+    div.dataset.index = index;
+    div.innerHTML = `
+    <div class="image-order">${index + 1}</div>
+    <button class="remove-btn" onclick="removeImage(${index})">&times;</button>
+    <img src="${image.data}" alt="${image.name}" class="image-preview">
+    <div class="image-name">${image.name}</div>
+    `;
+    div.addEventListener('dragstart', () => {
+    draggedIndex = index;
+    div.classList.add('dragging');
+    });
+    div.addEventListener('dragend', () => {
+    div.classList.remove('dragging');
+    draggedIndex = null;
+    });
+    div.addEventListener('dragover', (e) => e.preventDefault());
+    div.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (draggedIndex !== null && draggedIndex !== index) {
+    const draggedImage = images[draggedIndex];
+    images.splice(draggedIndex, 1);
+    images.splice(index, 0, draggedImage);
+    renderImages();
+    }
+    });
+    imageList.appendChild(div);
+    });
+    }
+
+    function sortImages(type) {
+    switch (type) {
+    case 'original':
+      images = [...originalOrder];
+      images.reverse();
+      break;
+    case 'natural':
+      images.sort((a, b) => naturalSort(a.name, b.name));
+      break;
+    case 'natural-nums':
+      images.sort((a, b) => numericPartSort(a, b));
+      break;
+    case 'reverse':
+      images.reverse();
+      break;
+    }
+    renderImages();
+    }
+
+    function naturalSort(a, b) {
+    const regex = /(\d+)|(\D+)/g;
+    const aParts = a.match(regex) || [];
+    const bParts = b.match(regex) || [];
+    for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
+    const aPart = aParts[i] || '';
+    const bPart = bParts[i] || '';
+    if (/^\d+$/.test(aPart) && /^\d+$/.test(bPart)) {
+    const diff = parseInt(aPart) - parseInt(bPart);
+    if (diff !== 0) return diff;
+    } else {
+    const diff = aPart.localeCompare(bPart);
+    if (diff !== 0) return diff;
+    }
+    }
+    return 0;
+    }
+
+    function numericPartSort(a, b) {
+    const extractNumber = (str) => {
+    const matches = str.match(/\d+/g);
+    if (!matches) return 0;
+    return parseInt(matches.join(''), 10);
+    };
+    return extractNumber(a.name) - extractNumber(b.name);
+    }
+
+    async function imageToJpegDataURL(src, quality = 0.8) {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return canvas.toDataURL('image/jpeg', parseFloat(quality));
+    }
+
+    async function generatePDF() {
+    if (images.length === 0) return;
+    generateBtn.disabled = true;
+    Progress.show({ title: 'Creating PDF', detail: currentMhtmlName, meta: queueMeta(), icon: 'pdf', value: 0, step: `0 of ${images.length} pages` });
+
+    try {
+    const pdfDoc = await PDFLib.PDFDocument.create();
+    const quality = parseFloat(jpgQualityInput.value);
+
+    for (let i = 0; i < images.length; i++) {
+    const image = images[i];
+    const jpegDataURL = await imageToJpegDataURL(image.data, quality);
+    const response = await fetch(jpegDataURL);
+    const imageBytes = await response.arrayBuffer();
+    const jpgImage = await pdfDoc.embedJpg(imageBytes);
+
+    const {
+    width,
+    height
+    } = jpgImage;
+    const maxWidth = 595,
+    maxHeight = 842;
+    let pageWidth = width,
+    pageHeight = height;
+    if (width > maxWidth || height > maxHeight) {
+    const ratio = Math.min(maxWidth / width, maxHeight / height);
+    pageWidth = width * ratio;
+    pageHeight = height * ratio;
+    }
+
+    const page = pdfDoc.addPage([pageWidth, pageHeight]);
+    page.drawImage(jpgImage, {
+    x: 0, y: 0, width: pageWidth, height: pageHeight
+    });
+
+    const progress = ((i + 1) / images.length) * 100;
+    Progress.set(progress, `Page ${i + 1} of ${images.length}`);
+    await new Promise(r => setTimeout(r));
+    }
+
+    const pdfBytes = await pdfDoc.save();
+    const blob = new Blob([pdfBytes], {
+    type: 'application/pdf'
+    });
+    saveAs(blob, currentMhtmlName + ".pdf")
+
+    Progress.set(100, 'Saved');
+
+    // Mark current as completed
+    mhtmlQueue[currentMhtmlIndex].status = 'completed';
+    renderQueue();
+
+    setTimeout(() => {
+    Progress.hide();
+    setStatus('');
+    loadNextMHTML();
+    }, 1200);
+
+    } catch (err) {
+    console.error(err);
+    Progress.hide();
+    setStatus('Error generating PDF.', true);
+    generateBtn.disabled = false;
+    }
+    }
+  </script>
+  
+  <script>
+    // ───── Header: scroll-driven collapse ─────
+  (() => {
+    const hdr = document.getElementById('hdr'), logo = document.getElementById('brandLogo'), title = document.getElementById('brandTitle');
+    const lerp = (a, b, t) => a + (b - a) * t;
+    function layout() {
+      const p = Math.min(Math.max(window.scrollY / 90, 0), 1);
+      const W = hdr.clientWidth, tw = title.offsetWidth, th = title.offsetHeight;
+      const ls = lerp(1, .5, p), ts = lerp(1, .64, p);
+      const rowW = 32 + 10 + tw * .64, rx = (W - rowW) / 2;
+      const lx = lerp((W - 64) / 2, rx, p), ly = lerp(24, 16, p);
+      const tx = lerp((W - tw) / 2, rx + 42, p), ty = lerp(96, (64 - th * .64) / 2, p);
+      hdr.style.height = `calc(${lerp(168, 64, p)}px + var(--sat))`;
+      hdr.style.setProperty('--p', p);
+      logo.style.transform = `translate(${lx}px, ${ly}px) scale(${ls})`;
+      title.style.transform = `translate(${tx}px, ${ty}px) scale(${ts})`;
+    }
+    let ticking = false;
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; layout(); }); } }, { passive: true });
+    addEventListener('resize', layout);
+    layout();
+  })();
+
+  // ───── Bottom navigation ─────
+  function setTab(t) {
+    document.getElementById('app').dataset.tab = t;
+    document.querySelectorAll('.nav-item').forEach(b => {
+      const on = b.dataset.tab === t;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-current', on ? 'page' : 'false');
+    });
+    window.scrollTo({ top: 0 });
+  }
+
+  // ───── Slider fill ─────
+  (() => {
+    const s = document.getElementById('jpgQuality');
+    const fill = () => s.style.setProperty('--fill', ((s.value - s.min) / (s.max - s.min) * 100) + '%');
+    s.addEventListener('input', fill); fill();
+  })();
+
+  // ───── Status message ─────
+  function setStatus(text, isError) {
+    status.textContent = text;
+    status.classList.toggle('error', !!isError);
+  }
+  const queueMeta = () => mhtmlQueue.length ? `File ${currentMhtmlIndex + 1} of ${mhtmlQueue.length}` : '';
+
+  // ───── Central progress popover ─────
+  // Progress.show({title, detail, meta, icon:'pdf'|'image'|'zip', value:null|0-100, step}) → token
+  // Progress.set(percent, stepText) · Progress.hide([token])
+  const Progress = (() => {
+    const $ = id => document.getElementById(id);
+    const root = $('pp'), bar = $('ppBar'), pct = $('ppPct'), path = $('ppPath');
+    const C = 2 * Math.PI * 46;
+    const ICONS = {
+      pdf: 'M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z',
+      image: 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+      zip: 'M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-2 6h-2v2h2v2h-2v2h-2v-2h2v-2h-2v-2h2v-2h-2V8h2v2h2v2z'
+    };
+    bar.style.strokeDasharray = C;
+    let seq = 0;
+    function set(value, step) {
+      const indet = value == null;
+      root.classList.toggle('indet', indet);
+      if (!indet) {
+        const v = Math.max(0, Math.min(100, value));
+        bar.style.strokeDashoffset = C * (1 - v / 100);
+        pct.textContent = Math.round(v) + '%';
+      }
+      if (step !== undefined) $('ppStep').textContent = step;
+    }
+    function show({ title = '', detail = '', meta = '', icon = 'pdf', value = null, step = '' } = {}) {
+      $('ppTitle').textContent = title;
+      $('ppDetail').textContent = detail;
+      $('ppMeta').textContent = meta;
+      path.setAttribute('d', ICONS[icon] || ICONS.pdf);
+      bar.style.strokeDashoffset = C;
+      set(value, step);
+      root.classList.add('open');
+      return ++seq;
+    }
+    function hide(token) {
+      if (token !== undefined && token !== seq) return;
+      root.classList.remove('open');
+    }
+    const paint = () => document.hidden ? Promise.resolve() : new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    return { show, set, hide, paint };
+  })();
+
+  // Never leave the popover stuck if something throws
+  addEventListener('unhandledrejection', () => Progress.hide());
+  </script>
+</body>
+
+</html>
