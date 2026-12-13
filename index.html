@@ -175,6 +175,10 @@ svg { display: block; }
 #jpgQuality::-moz-range-progress { height: 14px; border-radius: 7px; background: var(--primary); }
 #jpgQuality::-moz-range-thumb { box-sizing: content-box; width: 6px; height: 26px; border: 4px solid transparent; border-radius: 999px; background: var(--primary); background-clip: padding-box; }
 
+.lossless-control { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; cursor: pointer; }
+.lossless-control input { width: 22px; height: 22px; accent-color: var(--primary); flex: none; cursor: pointer; }
+.lossless-hint { margin-top: -10px; font-size: 12px; line-height: 17px; color: var(--onSurfaceVariant); }
+.quality-control.off { opacity: .38; }
 .empty { display: none; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 40px 20px; }
 .empty .upload-icon svg { fill: var(--onSecondaryContainer); }
 .empty .upload-icon { background: var(--secondaryContainer); }
@@ -246,9 +250,9 @@ svg { display: block; }
 
   <main class="app" id="app" data-tab="import">
     <section class="hero g-import">
-      <span class="chip">v3.4</span>
+      <span class="chip">v3.5</span>
       <h2>Batch MHTML to PDF Converter</h2>
-      <p>Drop in MHTML files or ZIPs, arrange the pages, and save each one as a PDF.</p>
+      <p>Drop in MHTML files or ZIPs, arrange the pages, and save each one as a PDF or a CBZ.</p>
     </section>
 
     <div class="upload-section g-import" onclick="document.getElementById('mhtmlInput').click()">
@@ -287,9 +291,15 @@ svg { display: block; }
           <span class="chip" id="qualityValue">0.8</span>
           <input type="range" id="jpgQuality" min="0.1" max="1" step="0.1" value="0.8">
         </div>
+        <label class="lossless-control"><input type="checkbox" id="losslessToggle"><span>Lossless PDF (no re-compression)</span></label>
+        <div class="lossless-hint">Embeds original JPEG/PNG data as-is; other formats are converted to PNG. Bigger file, same quality.</div>
         <button id="generateBtn" class="btn filled lg" onclick="generatePDF()" disabled>
           <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
           Generate PDF and Load Next
+        </button>
+        <button id="cbzBtn" class="btn tonal lg" onclick="generateCBZ()" disabled>
+          <svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-2 6h-2v2h2v2h-2v2h-2v-2h2v-2h-2v-2h2v-2h-2V8h2v2h2v2z"/></svg>
+          Pack as CBZ and Load Next
         </button>
       </div>
 
@@ -347,10 +357,17 @@ svg { display: block; }
     const currentFile = document.getElementById('currentFile');
     const imageList = document.getElementById('imageList');
     const generateBtn = document.getElementById('generateBtn');
+    const cbzBtn = document.getElementById('cbzBtn');
+    const losslessToggle = document.getElementById('losslessToggle');
 
     const status = document.getElementById('status');
     const jpgQualityInput = document.getElementById('jpgQuality');
     const qualityValue = document.getElementById('qualityValue');
+
+    losslessToggle.addEventListener('change', () => {
+    jpgQualityInput.disabled = losslessToggle.checked;
+    document.querySelector('.quality-control').classList.toggle('off', losslessToggle.checked);
+    });
 
     jpgQualityInput.addEventListener('input', () => {
     qualityValue.textContent = jpgQualityInput.value;
@@ -412,10 +429,10 @@ svg { display: block; }
     entry.toLowerCase().endsWith(".mht") ||
     entry.toLowerCase().endsWith(".mhtml")
     ) {
-    const mhtmlText = await file.async("string");
+    const mhtmlBytes = await file.async("uint8array");
 
     mhtmlQueue.push({
-    file: new File([mhtmlText], entry),
+    file: new File([mhtmlBytes], entry),
     name: entry.split('.').slice(0, -1).join('.'),
     status: "pending"
     });
@@ -534,7 +551,7 @@ svg { display: block; }
 
     const ppTok = Progress.show({ title: 'Reading MHTML', detail: mhtmlItem.name, meta: queueMeta(), icon: 'image' });
     await Progress.paint();
-    const text = await mhtmlItem.file.text();
+    const text = await mhtmlItem.file.arrayBuffer();
     images = [];
     originalOrder = [];
     try { await extractImagesFromMHTML(text); } finally { Progress.hide(ppTok); }
@@ -542,8 +559,26 @@ svg { display: block; }
 
     }
 
-    async function extractImagesFromMHTML(mhtml) {
-    const boundaryMatch = mhtml.match(/boundary="([^"]+)"/);
+    // Byte-safe helpers: 1 char = 1 byte, so binary parts survive intact
+    function bytesToBinaryString(buf) {
+    const u8 = new Uint8Array(buf);
+    const out = [];
+    const CH = 0x8000;
+    for (let i = 0; i < u8.length; i += CH) out.push(String.fromCharCode.apply(null, u8.subarray(i, i + CH)));
+    return out.join('');
+    }
+    function binaryStringToBytes(str) {
+    const u8 = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++) u8[i] = str.charCodeAt(i) & 0xFF;
+    return u8;
+    }
+    const MIME_EXT = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/pjpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif', 'image/bmp': 'bmp', 'image/svg+xml': 'svg', 'image/tiff': 'tif' };
+    const extFor = (type) => MIME_EXT[type] || (type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/g, '') || 'jpg';
+
+    async function extractImagesFromMHTML(buffer) {
+    // Accept ArrayBuffer (preferred) or an already-decoded string
+    const mhtml = typeof buffer === 'string' ? buffer : bytesToBinaryString(buffer);
+    const boundaryMatch = mhtml.match(/boundary\s*=\s*(?:"([^"]+)"|([^\s;]+))/i);
     if (!boundaryMatch) {
     Progress.hide();
     mhtmlQueue[currentMhtmlIndex].status = 'skipped';
@@ -552,28 +587,48 @@ svg { display: block; }
     return;
     }
 
-    const boundary = `--${boundaryMatch[1]}`;
+    const boundary = `--${boundaryMatch[1] || boundaryMatch[2]}`;
     const parts = mhtml.split(boundary);
     let count = 0;
 
     parts.forEach((part, index) => {
-    const headerEnd = part.indexOf('\r\n\r\n');
-    if (headerEnd < 0) return;
-    const headers = part.substring(0, headerEnd).toLowerCase();
-    const body = part.substring(headerEnd + 4).trim();
+    const sep = /\r?\n\r?\n/.exec(part);
+    if (!sep) return;
+    const rawHeaders = part.substring(0, sep.index);
+    const headers = rawHeaders.toLowerCase().replace(/\r?\n[ \t]+/g, ' ');
+    // strip only the single line break that belongs to the delimiter (never trim binary data)
+    const body = part.substring(sep.index + sep[0].length).replace(/\r?\n$/, '');
 
-    if (!headers.includes('content-transfer-encoding: base64')) return;
-    if (!headers.includes('content-type: image/')) return;
+    const ctMatch = headers.match(/content-type:\s*(image\/[\w.+-]+)/);
+    if (!ctMatch) return;
+    const contentType = ctMatch[1];
+    const encMatch = headers.match(/content-transfer-encoding:\s*([\w-]+)/);
+    const encoding = encMatch ? encMatch[1] : '7bit';
 
-    const ctMatch = headers.match(/content-type:\s*([\w/-]+)/);
-    const contentType = ctMatch ? ctMatch[1]: 'image/jpeg';
-    const filenameMatch = headers.match(/content-location:\s*([^\r\n]+)/);
-    const filename = filenameMatch ? filenameMatch[1].split('/').pop().trim(): `image_${index}.jpg`;
+    let bytes;
+    try {
+    if (encoding === 'base64') {
+    const decoded = atob(body.replace(/[^A-Za-z0-9+/=]/g, ''));
+    bytes = binaryStringToBytes(decoded);
+    } else if (encoding === 'quoted-printable') {
+    const decoded = body.replace(/=\r?\n/g, '').replace(/=([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    bytes = binaryStringToBytes(decoded);
+    } else {
+    // binary / 8bit / 7bit: raw bytes (Chrome-style MHT)
+    bytes = binaryStringToBytes(body);
+    }
+    } catch (err) {
+    console.warn('Could not decode image part', index, err);
+    return;
+    }
+    if (!bytes.length) return;
 
-    const decoded = atob(body.replace(/\r?\n/g, ''));
-    const bytes = new Uint8Array(decoded.length);
-    for (let i = 0; i < decoded.length; i++) bytes[i] = decoded.charCodeAt(i);
-    const blob = new Blob([bytes.buffer], {
+    const ext = extFor(contentType);
+    const filenameMatch = rawHeaders.match(/content-location:\s*([^\r\n]+)/i);
+    let filename = filenameMatch ? filenameMatch[1].split('/').pop().trim() : '';
+    if (!filename) filename = `image_${index}.${ext}`;
+
+    const blob = new Blob([bytes], {
     type: contentType
     });
     const dataUrl = URL.createObjectURL(blob);
@@ -582,6 +637,8 @@ svg { display: block; }
     const imageObj = {
     name: cleanName(filename),
     data: dataUrl,
+    blob: blob,
+    ext: ext,
     file: new File([blob], filename),
     originalIndex: count
     };
@@ -627,6 +684,7 @@ svg { display: block; }
 
     function updateGenerateButton() {
     generateBtn.disabled = images.length === 0;
+    cbzBtn.disabled = images.length === 0;
     }
 
     function renderImages() {
@@ -722,9 +780,37 @@ svg { display: block; }
     return canvas.toDataURL('image/jpeg', parseFloat(quality));
     }
 
+    async function imageToPngBytes(src) {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    return blob.arrayBuffer();
+    }
+
+    async function embedPdfImage(pdfDoc, image, quality, lossless) {
+    if (lossless) {
+    const type = (image.blob.type || '').toLowerCase();
+    if (type === 'image/jpeg' || type === 'image/jpg' || type === 'image/pjpeg') {
+    try { return await pdfDoc.embedJpg(await image.blob.arrayBuffer()); } catch (e) { console.warn('Raw JPEG embed failed, using PNG', e); }
+    } else if (type === 'image/png') {
+    try { return await pdfDoc.embedPng(await image.blob.arrayBuffer()); } catch (e) { console.warn('Raw PNG embed failed, using canvas PNG', e); }
+    }
+    return await pdfDoc.embedPng(await imageToPngBytes(image.data));
+    }
+    const jpegDataURL = await imageToJpegDataURL(image.data, quality);
+    const response = await fetch(jpegDataURL);
+    return await pdfDoc.embedJpg(await response.arrayBuffer());
+    }
+
     async function generatePDF() {
     if (images.length === 0) return;
     generateBtn.disabled = true;
+    cbzBtn.disabled = true;
     Progress.show({ title: 'Creating PDF', detail: currentMhtmlName, meta: queueMeta(), icon: 'pdf', value: 0, step: `0 of ${images.length} pages` });
 
     try {
@@ -733,10 +819,7 @@ svg { display: block; }
 
     for (let i = 0; i < images.length; i++) {
     const image = images[i];
-    const jpegDataURL = await imageToJpegDataURL(image.data, quality);
-    const response = await fetch(jpegDataURL);
-    const imageBytes = await response.arrayBuffer();
-    const jpgImage = await pdfDoc.embedJpg(imageBytes);
+    const jpgImage = await embedPdfImage(pdfDoc, image, quality, losslessToggle.checked);
 
     const {
     width,
@@ -784,7 +867,51 @@ svg { display: block; }
     console.error(err);
     Progress.hide();
     setStatus('Error generating PDF.', true);
-    generateBtn.disabled = false;
+    updateGenerateButton();
+    }
+    }
+
+    async function generateCBZ() {
+    if (images.length === 0) return;
+    generateBtn.disabled = true;
+    cbzBtn.disabled = true;
+    Progress.show({ title: 'Packing CBZ', detail: currentMhtmlName, meta: queueMeta(), icon: 'zip', value: 0, step: `0 of ${images.length} images` });
+
+    try {
+    const zip = new JSZip();
+    const pad = Math.max(3, String(images.length).length);
+
+    // Sequential names in the current order so readers sort pages correctly
+    for (let i = 0; i < images.length; i++) {
+    const image = images[i];
+    const name = String(i + 1).padStart(pad, '0') + '.' + (image.ext || 'jpg');
+    zip.file(name, await image.blob.arrayBuffer());
+    Progress.set(((i + 1) / images.length) * 50, `Image ${i + 1} of ${images.length}`);
+    if (i % 8 === 0) await new Promise(r => setTimeout(r));
+    }
+
+    // Images are already compressed, so store without deflating
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE', mimeType: 'application/vnd.comicbook+zip' }, (m) => {
+    Progress.set(50 + m.percent / 2, 'Writing archive');
+    });
+    saveAs(blob, currentMhtmlName + ".cbz");
+
+    Progress.set(100, 'Saved');
+
+    mhtmlQueue[currentMhtmlIndex].status = 'completed';
+    renderQueue();
+
+    setTimeout(() => {
+    Progress.hide();
+    setStatus('');
+    loadNextMHTML();
+    }, 1200);
+
+    } catch (err) {
+    console.error(err);
+    Progress.hide();
+    setStatus('Error generating CBZ.', true);
+    updateGenerateButton();
     }
     }
   </script>
